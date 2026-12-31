@@ -1,0 +1,44 @@
+Salli 3.6 | 30 December 2026
+95 Node tests passed using node --test *.cjs
+Covers ledger maths, simulated storage, matched cycle days and dashboard
+markup with a stub document, including category selection and escaping.
+Browser checks pending. Chromium executable unavailable locally, remote
+browser unable to connect to local preview. Test on an iPhone before rollout.
+Check light/dark and privacy mode, opening categories, editing an expense,
+changing month, backup/restore, offline reload and IndexedDB persistence.
+Includes reserve calculations, cycle timing, zero and reset form handlers using simulated controls. Verify native dialogs and downloads on device.
+
+3.0 design checks
+All 11 screens generated with empty and populated data using Node stubs.
+Checked paired markup tags, escaping, return navigation and amount entry
+fields for expense, income, transfer and refund. These checks do not test
+browser layout, touch input, font rendering, native pickers or installation.
+3.1 adds a first-run marker for new and reset ledgers. Tests cover reopening
+during setup, existing data, blank inputs, exact amounts, default budget,
+custom cycle, preview, reset and retry after a failed save. Physical testing
+of the three screens, autocomplete and the native keyboard remains pending.
+
+3.2 form checks
+Covers amounts and keypad input, date and account rules, normalized names,
+backup structure, passphrase checks, duplicate submits and failed save retry.
+Simulated IndexedDB and localStorage reject stale restores. The standalone
+demo was exercised with simulated controls through onboarding and Home.
+Device tests still needed for keyboard, focus, scrolling and offline updates.
+
+3.3 adds 12 tests covering last-day calculations and posting, discard and
+duplicate warnings, earlier cycles, backup timing, filters, current month,
+cache checks and worker activation. Worker events and caches are simulated.
+Check actual browser update installation, reopening offline, unsaved form
+dismissal by swipe and mobile keyboard behaviour on your target devices.
+
+3.4 adds 7 tests covering date shortcuts, gesture direction, canceled and
+confirmed deletion, undo, failed saves, exact large amounts and empty states.
+These use Node and simulated controls. Verify touchscreen swiping, native
+date selection, text zoom, contrast, keyboard navigation and reduced motion
+on device. Browser layout and animation timing have not been verified.
+
+3.5 adds eight tests covering quick expense suggestions, history limits,
+account selection, escaped custom categories, changing categories, saving,
+undo and matching offline cache names. Verify touch and keyboard entry on
+a physical device. The standalone demo resets on reload.
+3.6 adds four simulated keyboard, decimal, rollback and paste tests.

@@ -1,0 +1,16 @@
+/* Versioned, atomic IndexedDB ledger. The old localStorage key is migrated once. */
+'use strict';
+const Store=(()=>{
+ const KEY='salli.finance.v1', MARK='salli.finance.idb', DB='salli-finance';let lastRaw=null,db=null,rev=0,mode='indexeddb';
+ const request=r=>new Promise((ok,bad)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});
+ const complete=t=>new Promise((ok,bad)=>{t.oncomplete=()=>ok();t.onabort=t.onerror=()=>bad(t.error||Error('Database transaction cancelled.'))});
+ async function open(){let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('ledger');return new Promise((ok,bad)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error);r.onblocked=()=>bad(Error('Close other Salli windows and reopen.'))});}
+ async function read(){const t=db.transaction('ledger','readonly'),done=complete(t);const [r]=await Promise.all([request(t.objectStore('ledger').get('current')),done]);return r;}
+ async function init(){let raw=null,marked=false,readable=true;try{raw=localStorage.getItem(KEY);marked=!!localStorage.getItem(MARK);}catch{readable=false;}try{db=await open();db.onversionchange=()=>db.close();}catch(e){if(!readable)throw Error('Device storage is blocked. Enable site storage and reopen Salli.');if(marked)throw Error('IndexedDB is unavailable. Your migrated data has not been replaced. Reopen the app or restore a backup.');mode='localStorage';lastRaw=raw;return raw!==null?Fin.validate(JSON.parse(raw)):Fin.fresh(true);}
+ let record=await read();if(record){rev=record.rev;return Fin.validate(record.state);}if(marked)throw Error('The local database is missing. Restore a verified backup.');if(!readable)throw Error('Cannot check for existing records. Enable site storage and reopen Salli.');let s=raw!==null?Fin.validate(JSON.parse(raw)):Fin.fresh(true);await save(s);return s;}
+ async function save(s,{recover=false,erase=false}={}){Fin.validate(s);if(mode==='localStorage'){if(localStorage.getItem(MARK)||localStorage.getItem(KEY)!==lastRaw)throw Error('Another Salli window changed the data. Reload before saving.');
+ const raw=JSON.stringify(s);localStorage.setItem(KEY,raw);lastRaw=raw;return;}if(!db)throw Error('Database unavailable. Reopen Salli before saving.');let t=db.transaction('ledger','readwrite'),done=complete(t),os=t.objectStore('ledger'),r=os.get('current');let conflict=false,newRev; r.onsuccess=()=>{let old=r.result;if((old?.rev||0)!==rev){conflict=true;t.abort();return;}newRev=(old?.rev||0)+1;if(erase)os.delete('previous');else if(old)os.put(old,'previous');os.put({rev:newRev,state:s},'current');};try{await done;}catch(e){if(conflict)throw Error('Another Salli window changed the data. Reload this app before saving again.');throw Error('Could not commit the ledger. No changes were saved. Export a backup or free device storage.');}rev=newRev;try{localStorage.setItem(MARK,'1');localStorage.removeItem(KEY);}catch{} }
+ async function previous(){if(!db)return null;const t=db.transaction('ledger','readonly');const [r]=await Promise.all([request(t.objectStore('ledger').get('previous')),complete(t)]);return r?Fin.validate(r.state):null;}
+ async function purgePrevious(){if(!db)return;let t=db.transaction('ledger','readwrite'),done=complete(t);t.objectStore('ledger').delete('previous');await done;}
+ return {init,save,previous,purgePrevious,get mode(){return mode}};
+})();
